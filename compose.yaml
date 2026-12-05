@@ -1,0 +1,13 @@
+services:
+  wechat-printer:
+    build: .
+    image: wechat-printer:latest
+    container_name: wechat-printer
+    restart: unless-stopped
+    ports:
+      - "${WECHAT_PRINTER_PORT_BINDING:-127.0.0.1:4173}:4173"
+    environment:
+      WECHAT_PRINTER_PUBLIC_URL: ${WECHAT_PRINTER_PUBLIC_URL:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    volumes:
+      - ./data:/data

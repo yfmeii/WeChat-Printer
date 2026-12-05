@@ -1,0 +1,16 @@
+node_modules
+dist
+data
+output
+docs
+.git
+.DS_Store
+.playwright-cli
+.env
+*.sqlite*
+config.json
+.sticker-cache.json
+.telegram-admin.json
+Dockerfile
+compose.yaml
+.dockerignore

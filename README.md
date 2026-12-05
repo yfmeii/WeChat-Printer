@@ -34,6 +34,14 @@ npm start
 
 访问 <http://127.0.0.1:4173>。构建后也可运行 `npm run start:local` 同时打开浏览器，或双击 macOS 的 `start-local.command`、Windows 的 `start-local.bat`。按 `Ctrl+C` 停止服务。
 
+### Docker
+
+```bash
+docker compose up -d --build
+```
+
+数据保存在 `compose.yaml` 同目录的 `data/`，挂载到容器内的 `/data`。端口默认只映射到本机 `127.0.0.1:4173`；在同目录 `.env` 中设置 `WECHAT_PRINTER_PORT_BINDING`（如 `192.168.1.10:4173`）可对局域网开放。`WECHAT_PRINTER_PUBLIC_URL` 和 `TRUST_PROXY` 也可在 `.env` 中设置。
+
 ## 添加设备
 
 1. 在“绑定 / 重设密钥”中填写设备名称、SN、SID 和账号类型。商家通设备还需填写账号 ID 和子账号 ID。也可以选择“从 JSON 填充”。
