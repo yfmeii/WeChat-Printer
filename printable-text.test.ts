@@ -1,5 +1,5 @@
-const assert = require('assert');
-const { printableText, containsUnsupportedText, unsupportedCharacters } = require('./printable-text');
+import assert from 'node:assert/strict';
+import { printableText, containsUnsupportedText, unsupportedCharacters } from './src/lib/printable-text.ts';
 
 const cases = [
   ['⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿº˙', '˙'],
@@ -10,7 +10,7 @@ const cases = [
   ['Cₐₗₗ Mₑ\nx²-y²\n˙ * ′', 'C M\nx-y\n˙ * ′'],
   ['文字😀保留', '文字保留'],
   ['\u200Bhttps://example.com\u2060\uFEFF', 'https://example.com'],
-];
+] as const;
 
 for (const [input, expected] of cases) assert.strictEqual(printableText(input), expected);
 

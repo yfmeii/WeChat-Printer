@@ -1,5 +1,5 @@
-const assert = require('assert');
-const { isSidExpired } = require('./print-response');
+import assert from 'node:assert/strict';
+import { isSidExpired } from './print-response.ts';
 
 assert.strictEqual(isSidExpired({ msg: 'session_key失效' }), true);
 assert.strictEqual(isSidExpired({ errcode: 1, msg: '请求失败：session_key失效，请重试' }), true);

@@ -1,0 +1,126 @@
+@import "tailwindcss" source(".");
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: "Open Sans", system-ui, sans-serif;
+  --font-mono: Menlo, ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-danger-surface: var(--danger-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-masthead: #0f1419;
+  --color-masthead-foreground: #eff3f4;
+  --color-masthead-line: #657786;
+  --color-signal: #00dc68;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply min-h-svh bg-background text-foreground antialiased; }
+  button:not(:disabled), summary, select { @apply cursor-pointer; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+:root {
+  color-scheme: light dark;
+  --radius: 1.3rem;
+  --background: light-dark(#fff, #000);
+  --foreground: light-dark(oklch(0.1884 0.0128 248.5103), oklch(0.9328 0.0025 228.7857));
+  --card: light-dark(oklch(0.9784 0.0011 197.1387), oklch(0.2097 0.0080 274.5332));
+  --card-foreground: light-dark(oklch(0.1884 0.0128 248.5103), oklch(0.8853 0 0));
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  /* #00dc68 has 1.84:1 contrast on white, so light mode uses a deeper shade of the same green for text, icons and focus rings. */
+  --primary: light-dark(#007b3a, #00dc68);
+  --primary-foreground: light-dark(#fff, #0f1419);
+  --secondary: light-dark(oklch(0.1884 0.0128 248.5103), oklch(0.9622 0.0035 219.5331));
+  --secondary-foreground: var(--background);
+  --muted: light-dark(oklch(0.9222 0.0013 286.3737), oklch(0.209 0 0));
+  --muted-foreground: light-dark(#536471, #95a2ad);
+  --accent: light-dark(#e6f9ee, #0a2618);
+  --accent-foreground: var(--primary);
+  --destructive: light-dark(#b91c31, #ff858f);
+  --destructive-foreground: light-dark(#fff, #310b15);
+  --border: light-dark(oklch(0.9317 0.0118 231.6594), oklch(0.2674 0.0047 248.0045));
+  --input: light-dark(#7b8b97, #657786);
+  --ring: var(--primary);
+  --success: light-dark(#137653, #68d7ab);
+  --success-surface: light-dark(#e3f5ee, #0d291f);
+  --danger-surface: light-dark(#fce8ec, #35141c);
+  --warning: light-dark(#795015, #ffcf91);
+  --warning-surface: light-dark(#fff1da, #352718);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@layer components {
+  .masthead {
+    color-scheme: dark;
+    @apply bg-masthead text-masthead-foreground;
+  }
+
+  .masthead :focus-visible { outline-color: var(--color-signal); }
+
+  .brand-mark {
+    @apply inline-grid size-10 shrink-0 place-items-center rounded-lg bg-signal text-masthead;
+  }
+
+  .masthead-button {
+    @apply inline-grid size-10 shrink-0 place-items-center rounded-lg border border-masthead-line text-masthead-foreground enabled:hover:bg-white/10 disabled:opacity-50;
+  }
+
+  .dot-surface {
+    background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
+    background-size: 10px 10px;
+  }
+
+  .receipt-paper {
+    container-type: inline-size;
+    color-scheme: light;
+    @apply relative bg-white text-zinc-950;
+  }
+
+  .receipt-paper-body {
+    --receipt-line-height: 6.8cqi;
+    padding: 14cqi 8cqi 10cqi;
+    font-family: Menlo, Consolas, "DejaVu Sans Mono", "Songti SC", SimSun, "Noto Serif CJK SC", monospace;
+    font-size: 4.35cqi;
+  }
+
+  .receipt-paper-body:empty { min-block-size: 60cqi; }
+
+  .receipt-paper::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 2px;
+    background:
+      linear-gradient(135deg, white 25%, transparent 25%) 0 0 / 4px 4px repeat-x,
+      linear-gradient(225deg, white 25%, transparent 25%) 0 0 / 4px 4px repeat-x;
+    content: "";
+  }
+}

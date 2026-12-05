@@ -1,3 +1,7 @@
+data/
+wechat-printer.sqlite*
+dist/
+node_modules/
 config.json
 .sticker-cache.json
 .telegram-admin.json

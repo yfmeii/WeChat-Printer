@@ -1,193 +1,171 @@
 # WeChat Printer
 
-本机运行的微信支付小票机打印工具：网页负责编辑和预览票面，本地 Node.js 服务负责调用打印接口、Telegram 和图床。服务默认只监听 `127.0.0.1`，不对局域网暴露。
-
-## 界面预览
-
-![WeChat Printer 小票编辑页面](docs/screenshot.jpg)
+管理多台微信支付小票机的打印服务：网页控制台负责添加设备、编辑票面、查看日志；HTTP API 供其他系统调用打印。服务默认只监听 `127.0.0.1`。
 
 ## 功能
 
-- 文本打印：文字、放大文字、空行、图片、二维码、表格。
-- 票面预览，支持开发者模式直接编辑请求 JSON。
-- 图片处理：1:1 裁剪、缩放、伽马/对比度调整、透明背景处理、280×280 Floyd–Steinberg 黑白化。
-- Telegram 转发：私聊文字/图片/WebP sticker（可选 WebM），按消息顺序合并打印，识别粗体/斜体/链接（链接自动生成二维码）。
-- 图床：支持 Imgchr、CloudFlare ImgBed。
-- 打印保护：过滤已知无法打印的字符。
-- 本地日志：控制台输出请求、打印、Telegram、图床与错误信息。
+- 多设备：每台小票机有独立的设备 ID，设备凭据保存在服务端。
+- 设备验证：添加设备、重设密钥或更新凭据时，需要输入小票机打印的 6 位验证码。
+- API Key：每个密钥只对应一个设备。管理密钥通过验证码创建；打印密钥由管理密钥创建，只能打印和查看自己的日志。
+- 日志溯源：按日志编号查看打印和管理记录，包括来源密钥、渠道（控制台或 API）、IP 和调用方备注。
+- 票面编辑：提供购物清单、冰箱标签、退货标签、收件码标签等生活模板，以及收银小票和取餐单两个店铺模板。可编辑文字、空行、图片、二维码和表格，实时预览。
+- 图片打印（实验性）：使用当前浏览器的系统字体生成整张黑白票面，可下载 PNG 或确认上传到图床后打印。支持逐块调整字号、行高、粗体、段后间距、图片和二维码宽度、空行高度。
+- 外观：采用 [Tweakcn Twitter 主题](https://tweakcn.com/r/themes/twitter.json)。通过顶部菜单选择跟随系统、浅色或深色，偏好保存在当前浏览器。票面预览保持白纸黑字。
+- 图片处理：1:1 裁剪、伽马/对比度调整、透明背景处理、280×280 Floyd–Steinberg 黑白化。
+- 图床：上传的图片在本服务保存，链接自上传起 1 小时内有效。图片失效后，打印日志在原位置显示占位图形。
 
 ## 系统要求
 
-- Node.js 18+
+- Node.js 22.13+
 - 现代浏览器
 - 已绑定微信收款设备的微信小票机
-- 如需要处理 Telegram sticker 则需安装 `ffmpeg`（WebM 抽帧还需 `ffprobe`）
 
-无 `package.json`，仅用 Node.js 内置模块，无需 `npm install`。
+控制台和 Node.js 服务均使用 TypeScript。控制台使用 React、shadcn/ui 和 Tailwind CSS，通过 Vite 构建；服务端通过 `tsx` 加载，提供同源页面和 HTTP API。
 
 ## 快速开始
-
-先克隆本仓库并进入项目目录：
 
 ```bash
 git clone https://github.com/lemonno2333/WeChat-Printer.git
 cd WeChat-Printer
+npm ci
+npm run build
+npm start
 ```
 
-**macOS**：双击 `start-local.command`，或：
+访问 <http://127.0.0.1:4173>。构建后也可运行 `npm run start:local` 同时打开浏览器，或双击 macOS 的 `start-local.command`、Windows 的 `start-local.bat`。按 `Ctrl+C` 停止服务。
+
+## 添加设备
+
+1. 在“绑定 / 重设密钥”中填写设备名称、SN、SID 和账号类型。商家通设备还需填写账号 ID 和子账号 ID。也可以选择“从 JSON 填充”。
+2. 点击“打印验证码”，小票机会打印一张 6 位验证码。
+3. 输入验证码，得到管理密钥。密钥只显示这一次，请立即保存。
+4. 进入控制台后即可打印。通过“设备接入”添加其他设备，通过顶部设备选择器切换。
+
+## 重设 API Key
+
+在“绑定 / 重设密钥”中填写相同 SN 和有效设备凭据，确认影响后打印验证码。**验证成功才签发新管理密钥并撤销该设备所有旧管理密钥和打印密钥**。设备 ID、历史日志及其他设备不变。重设后，在“API Key”页为各调用方创建新打印密钥并替换其配置。
+
+通过 API 请求重设验证码时，在 `POST /v1/devices` 请求体中加入 `"confirm_reset": true`。仅需更新 SID 时，用管理密钥进入“设备”页验证新 SID；这不会轮换密钥。
+
+## 调用 API
+
+在控制台“API Key”页为每个调用方创建打印密钥，日志会按密钥名称区分来源。
 
 ```bash
-node start-local.js
+curl -X POST http://127.0.0.1:4173/v1/print \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "订单 #1001\n合计 ¥36.00", "reference": "order-1001"}'
 ```
 
-**Windows**：双击 `start-local.bat`，或：
-```bat
-node start-local.js
-```
+完整说明见控制台“API 文档”页，包括打印模板、日志查询、密钥管理和错误码。点击“复制整页文档”可复制全部章节及示例，不包含当前设备信息和票面草稿。
 
-启动后访问 <http://127.0.0.1:4173>。只启动服务（不开浏览器）用 `node server.js`；`Ctrl+C` 停止。
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| `POST` | `/v1/devices` | 无 | 提交设备信息，打印绑定或重设验证码 |
+| `POST` | `/v1/verifications/{id}/confirm` | 无 | 提交验证码 |
+| `GET` | `/v1/me` | 任意密钥 | 当前密钥与设备 |
+| `POST` | `/v1/print` | 任意密钥 | 打印 |
+| `GET` | `/v1/logs` | 任意密钥 | 查询日志（打印密钥仅自己的记录） |
+| `GET` | `/v1/logs/{id}` | 任意密钥 | 查询单条日志及完整打印模板 |
+| `GET` / `POST` | `/v1/keys` | 管理密钥 | 列出 / 创建打印密钥 |
+| `DELETE` | `/v1/keys/{id}` | 管理密钥 | 撤销密钥 |
+| `PATCH` | `/v1/device` | 管理密钥 | 修改设备名称 |
+| `POST` | `/v1/device/verifications` | 管理密钥 | 用新凭据打印验证码 |
+| `POST` | `/v1/images` | 任意密钥 | 上传图片到图床，返回图片链接 |
+| `GET` | `/images/{文件名}` | 无 | 内置图床的图片链接，上传后 1 小时内有效 |
 
-若 macOS 阻止脚本运行：`chmod +x start-local.command`。
+用 `GET /v1/logs?log_id=<日志编号>` 精确查询一条日志。`log_id` 可与 `type`、`before`、`limit` 以及管理密钥可用的 `key_id` 一起使用。记录不在当前密钥的可见范围内，或不符合查询条件时，返回空列表。也可在控制台“日志”页输入编号，或通过 `/#/logs?log_id=<日志编号>` 打开查询。
 
-## 第一次使用
+打印成功响应的 `id` 与打印失败响应的 `error.log_id` 都是日志编号。审计日志写入失败时，服务仍返回实际打印结果，不返回日志编号，并将写入错误记录到标准错误输出。
 
-1. “文本打印”的“设备与接口”中填写设备 SN、SID 和 `account_type`；三项都必填。
-2. 也可以点击“从 JSON 导入”，粘贴包含这三项的请求 JSON，自动保存并选中设备。
-3. 添加对应节点，检查预览，点击“发送打印”即可。
-4. 如需 Telegram 转发：在“消息监听”填写 Bot Token；设备 SN、SID 和 `account_type` 会复用“文本打印”中的唯一 `device`，点击“开始监听”即可。
-5. 如需打印 Telegram 图片/sticker：确认“图床设置”可用。
+打印日志保存完整的打印模板。`GET /v1/logs/{id}` 在日志字段之外返回 `root`；只保存了文字摘要的记录返回 `null`。控制台“日志”页的“预览”按钮使用它显示票面。
 
-设备和 Telegram 配置可存浏览器，也可在设置中切换为项目目录下的 `config.json`。
+### 图床
 
-首次使用本地配置时，可复制示例并替换其中的占位值：
+将服务端的 `WECHAT_PRINTER_PUBLIC_URL` 设置为微信小票机服务能访问的公网地址，例如 `https://print.example.com`。通过 HTTPS 反向代理将公网 `/images/` 路径转发到 Node.js 服务，并遵循服务返回的缓存响应头。如配置了 `/printer` 等路径前缀，将公网 `/printer/images/` 转发到后端 `/images/`。
 
-```bash
-cp config.example.json config.json
-```
+`POST /v1/images` 接收 `data_url`，支持 Base64 编码的 PNG 和 JPEG，解码后单张最多 8 MiB。响应包含 `url` 和 ISO 8601 格式的 `expires_at`。将 `url` 填入打印模板的 `icon.value`。持有链接即可下载图片，链接在上传 1 小时后返回 404，文件会自动清理。日志保留原链接，预览在图片位置显示占位图形。
 
-`config.json` 可能包含 Bot Token、代理地址和图床凭据，请勿提交或分享；`config.example.json` 仅包含示例占位值。
+未设置公网地址时，上传接口返回 `503 image_host_unavailable`。原生打印可使用已有的公网图片链接。
 
-示例中的 `device` 是唯一设备配置，包含 SN、SID 和 `accountType`；文本打印、设备保存入口和 Telegram 会复用这组信息，`savedDevices` 以及 `telegram` 下的设备字段不再单独保存。JSON 不支持注释，因此示例中的 `__说明` 字段用于文字说明，程序会忽略它。
+## 数据与安全
 
-## 日志
+服务端使用 SQLite，默认文件为 `data/wechat-printer.sqlite`。数据库保存设备凭据、API Key 的 SHA-256 摘要，以及打印和管理日志。打印日志包含完整的打印模板，票面上的文字和图片链接会随日志长期保存。日志按页查询，不会因条数或重启自动删除。内置图床的图片文件保存在 `data/images/`，失效后自动删除。
 
-日志只输出到控制台，不写入本地文件，且不记录查询参数。级别：`INFO`（正常事件）、`WARN`（过滤/限流/非 2xx）、`ERROR`（网络/图床/打印/Telegram 异常）。
+- 服务不保存 API Key 明文，丢失后需重新验证或由管理密钥新建。
+- 验证码 10 分钟内有效，最多尝试 5 次；同一 SN 每 60 秒只能请求一次。
+- 控制台把已登录设备的 API Key 保存在当前浏览器，可通过右上角按钮移除。
+- 对局域网或公网开放时，请设置 `HOST` 并放在 HTTPS 反向代理之后；使用反向代理时设置 `TRUST_PROXY=1` 以记录真实客户端 IP。
 
-## Telegram 监听
+### 升级、备份与迁移
 
-普通消息仅处理私聊文字与图片/sticker；群聊和频道会被忽略。配置了 `telegram.adminUserIds` 后，管理员还可以通过私聊指令查看用户、调整限流和管理黑名单。
-
-- 500ms 内的连续消息合并为一批，按 Telegram 消息顺序排列（文字在前则先文字后图，反之亦然），caption 直接打印在图片下方。
-- 可限制单批字数、每用户每分钟任务数，并自定义打印中/完成/失败/过滤/限流的回复文案。
-- 图片统一缩放到 280×280 白底画布后黑白化；WebM sticker 可选取首帧/第二帧/倒数第二帧/末帧。
-- 相同媒体按 `file_unique_id` 缓存处理结果，避免重复处理。Imgchr 默认缓存 7 天；ImgBed 缓存天数可配置（`0` 为永不过期）。
-
-### Telegram 管理员指令
-
-管理员 ID 使用 Telegram 数字 `user_id`，可在网页“消息监听 → 回复与限制”的管理员字段中填写，也可以写入 `config.json` 的 `telegram.adminUserIds` 数组或使用环境变量 `TELEGRAM_ADMIN_USER_IDS`（多个 ID 用逗号分隔）。给 Bot 发送 `/whoami` 可以查看自己的 ID，再将 ID 配置为管理员后重启或重新开始监听。
-
-管理员指令仅在私聊生效，并且不会进入打印队列：
-
-```text
-/help                         查看帮助
-/users [recent|blocked]       查看用户
-/user <用户ID>                查看用户详情
-/messages <用户ID>            查看最近消息和处理结果
-/limits                       查看全局限流
-/limit <用户ID> rpm <数值> [时长]
-/limit <用户ID> chars <字数> [时长]
-/limit <用户ID> reset         恢复全局限制
-/blacklist                    查看黑名单
-/block <用户ID> [时长] [原因]  封禁用户（默认永久，时长如 2h/7d）
-/unblock <用户ID>              解除封禁
-/status                       查看监听、队列和统计
-/logs [failed|limited|user <用户ID>] 查看日志
-```
-
-用户资料、最近消息、单用户限制、黑名单和管理员审计记录保存在服务端的 `.telegram-admin.json`，与浏览器或本地配置保存模式无关。该文件可能包含用户消息预览，请不要提交到版本库或分享；消息和审计记录会自动限制数量。
-
-## 图床配置
-
-**Imgchr**：无需凭据，需能访问 `imgchr.com`。
-
-**CloudFlare ImgBed**：需填写根地址，可选配置 API Token、上传认证码、上传渠道、缓存天数、自动删除过期图片（需 Token 具备 `upload`+`delete` 权限）。
-
-## 图片打印
-
-图片可以本地上传，也可以直接填写在线 URL 打印。本地上传会依次裁剪、调整参数并生成 280×280 黑白 PNG 后上传取直链；填 URL 则不重新上传，预览通过 `/api/image` 代理。
-
-## 开发者模式
-
-可直接编辑打印请求 JSON；发送前校验根节点、`device_sn`、`sid` 和 `account_type`。
-
-约束：表格最多 16 列且每行列数固定（不支持合并单元格/跨列）；文字用 `text.column[].value`；放大文字/表格支持 `height`/`width` 的 0/1/2 倍率；二维码为 `icon.type = 1`，尺寸由设备固定；已知无法打印字符会统一过滤。
-
-## 配置与运行时文件
-
-| 文件 | 说明 |
-| --- | --- |
-| `config.json` | 本地配置文件，可能含 Bot Token、代理地址、图床凭据（明文，切勿提交或分享）。 |
-| `config.example.json` | 可复制使用的本地配置示例，不含真实凭据；`__说明` 字段包含使用提示。 |
-| `.sticker-cache.json` | Telegram 图片/sticker 处理结果缓存。 |
-| `.telegram-admin.json` | Telegram 管理员数据、用户资料、消息预览、单用户限制、黑名单和审计记录；包含隐私数据，切勿提交或分享。 |
-| `output/` | 已有输出目录，非运行必需。 |
+1. 停止旧服务，备份整个数据目录。容器或替换安装目录时，将 `WECHAT_PRINTER_DATA_DIR` 指向同一个持久目录。
+2. 启动新服务。若数据库尚未初始化，会从同一目录的 `store.json` 和 `logs.jsonl` 一次性导入设备、密钥（含撤销状态）和日志，保留原文件。原设备 ID、API Key 和日志编号不变。导入失败时不会提交部分数据；根据错误修复或恢复源文件后重新启动。
+3. 此后的升级会按数据库版本自动迁移。停服务后备份或复制数据目录；迁移到另一台机器后，让新服务指向该目录。**备份包含明文 SID**，请限制访问。SQLite 开始使用后，旧 JSON 文件不会同步更新，不要用它们恢复新增或变更的数据。
 
 ## 环境变量
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `HOST` | `127.0.0.1` | 监听地址（非必要不要改为 `0.0.0.0`）。 |
-| `PORT` | `4173` | 监听端口。 |
-| `WECHAT_PRINTER_FFMPEG` | `ffmpeg` | FFmpeg 路径。 |
-| `WECHAT_PRINTER_FFPROBE` | `ffprobe` | FFprobe 路径。 |
-| `TELEGRAM_ADMIN_USER_IDS` | 空 | Telegram 数字管理员 ID，多个 ID 用逗号分隔；可替代配置文件中的 `adminUserIds`。 |
+| `HOST` | `127.0.0.1` | 监听地址 |
+| `PORT` | `4173` | 监听端口 |
+| `WECHAT_PRINTER_DATA_DIR` | 项目目录下的 `data/` | 服务端数据目录；建议使用绝对路径 |
+| `WECHAT_PRINTER_PUBLIC_URL` | 未设置 | 本服务对外的 HTTP/HTTPS 地址，可包含路径前缀。用于生成图床的公网链接 |
+| `TRUST_PROXY` | 未设置 | 设为 `1` 时从 `X-Forwarded-For` 读取客户端 IP |
+
+## 票面元素
+
+编辑器提供六种元素。原生打印按票面顺序生成 `ad_content.user_define_template.root`。项目 API 接收 1–200 个节点，每个节点只能使用 `text`、`content` 或 `icon` 之一。
+
+- **文字**：每 4 个文本项另起一行，各项等宽。左对齐使用 `text.column[].value`，居中或右对齐使用标准字号的 `content` 节点。原生送印会过滤已知无法打印的字符。
+- **放大文字**：单列 `content` 节点。`style.height` 和 `style.width` 分别控制纵向和横向倍率，取值 `0`、`1`、`2`。
+- **表格**：每个非空表格行生成一个 `content` 节点，`lines.linelist` 只放一行。编辑器最多 16 列；`column_align[].column_width` 是相对权重，不是像素。各列可独立对齐，文字超过列宽时会换行。
+- **空行**：`text.column[0].value` 设为 `__EOL__`。
+- **二维码**：`icon.type = 1`，`value` 是待编码的文本或 URL。尺寸由设备决定，短内容更易扫描。
+- **图片**：`icon.type = 3`，`value` 是可从公网访问的图片 URL。对齐可调，打印宽度由设备决定；[P4 实测记录](https://lemonno.xyz/archives/P4.html)显示，增大源图并不能扩大打印宽度。
+
+`style.justification` 的 `0`、`1`、`2` 分别表示左对齐、居中和右对齐。
+
+小票机排版居中、右对齐文字、放大文字和表格时，把 — … “” □ ○ 等通用标点和几何图形算作半个字宽，实际按一个字宽打印。同一行后面的内容会因此右移，超出行宽的部分换到下一行。预览按这一实测规则显示。需要对齐的内容建议使用汉字、全角标点或 ASCII 字符，例如用 `[ ]` 作勾选框、用 `-` 作分隔线。
+
+原生打印是默认方式。图片打印在浏览器中生成宽 280 像素、最高 2048 像素的 PNG，按一个图片节点发送。超高票面需缩短内容或减小字号和间距。实际打印尺寸与长图兼容性取决于设备，建议先用短票面测试。下载 PNG 不上传票面；确认打印后，票面上传到图床，即使打印失败也会保留到图片失效。
 
 ## 开发与测试
 
-```bash
-for test in *.test.js; do node "$test" || exit 1; done
-node --check server.js
-node --check start-local.js
-```
+运行 `npm run typecheck` 对前端、后端和测试执行严格类型检查；`npm run build` 在检查通过后构建控制台。运行 `npm test` 执行回归测试，测试使用模拟小票机。
 
-## HTTP 接口
-
-| 方法 | 路径 | 用途 |
-| --- | --- | --- |
-| `GET` | `/` | 网页界面 |
-| `POST` | `/api/print?sid=...` | 转发打印请求 |
-| `GET/POST/DELETE` | `/api/config` | 读取/保存/清除本地配置 |
-| `POST` | `/api/image-host/upload` | 上传处理后的图片 |
-| `POST` | `/api/settings/image-host` | 更新图床设置 |
-| `POST` | `/api/telegram/start` | 开始 Telegram 监听 |
-| `POST` | `/api/telegram/stop` | 停止监听 |
-| `GET` | `/api/telegram/status` | 监听状态与日志 |
-| `GET` | `/api/telegram/blacklist` | 查看封控用户 |
-| `DELETE` | `/api/telegram/blacklist/:userId` | 解除封控 |
-| `GET` | `/api/image?url=...` | 图片预览代理 |
-
-本地 HTTP 接口仍仅供本机网页使用；Telegram 管理员指令通过数字 `user_id` 白名单认证，不要把 Bot Token、设备 SID 或图床凭据放进管理员回复。
+开发时分别运行 `npm start` 和 `npm run dev`，访问 Vite 输出的地址。开发服务器将 `/v1` 和 `/images/` 转发到本地 Node.js 服务；修改 `PORT` 时，两条命令使用同一变量值。公网部署请将反向代理指向构建后的 Node.js 服务。
 
 ## 故障排查
 
-- **端口占用**：`PORT=4174 node start-local.js`
-- **页面打不开**：确认终端出现 `local app is running`，手动访问对应端口
-- **打印失败**：查看终端 `打印接口请求失败`/`打印失败` 日志，在开发者模式检查 HTTP 状态与响应体；重点排查 SN/SID/网络
-- **Telegram 无法连接**：检查 Bot Token、SN、SID、API 地址、代理；`开始监听` 会先校验 Token（`getMe`），轮询失败会显示重试与错误原因
-- **sticker 处理失败**：终端运行 `ffmpeg -version` / `ffprobe -version` 确认已安装，或用环境变量指定路径
+- **端口占用**：`PORT=4174 npm run start:local`
+- **验证码打印失败**：页面会显示小票机返回的原因；“只有商家通用户才可以操作设备”表示需要填写 `account_id` 和 `sub_account_id`。
+- **SID 已失效**：管理员在“设备”页填写新 SID，重新打印验证码并验证。
+- **图片上传失败**：确认已设置 `WECHAT_PRINTER_PUBLIC_URL`，图片为 PNG 或 JPEG，且不超过 8 MiB。若经过反向代理，上传请求体的大小限制需容纳 Base64 编码，建议设为 12 MiB。
+- **图片没有打印出来**：内置图床的链接需能从公网访问。用浏览器打开 `POST /v1/images` 返回的链接，确认反向代理已转发 `/images/` 路径。
 
 ## 项目结构
 
 ```text
 .
-├── index.html
-├── styles.css
-├── app.js
-├── server.js
-├── printable-text.js
-├── telegram-layout.js
-├── print-response.js
-├── start-local.js
+├── src/
+│   ├── AccessPanel.tsx   绑定、重设和登录
+│   ├── components/ui/   shadcn/ui 组件
+│   ├── console/         设备、日志、密钥与文档
+│   ├── receipt/         票面编辑与预览
+│   └── theme.css        Tailwind 主题
+├── vite.config.ts
+├── print-response.ts     打印接口响应判断
+├── server.ts             服务入口
+├── server/
+│   ├── app.ts            路由、鉴权与日志
+│   ├── store.ts          设备、密钥与日志存储
+│   ├── verification.ts   验证码
+│   ├── print-payload.ts  打印请求构造与校验
+│   ├── wechat-printer.ts 微信打印接口
+│   └── image-host.ts     临时图床与图片预览代理
+├── start-local.ts
 ├── start-local.command
 └── start-local.bat
 ```

@@ -1,11 +1,11 @@
-const { spawn } = require('child_process');
-const http = require('http');
-const path = require('path');
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import path from 'node:path';
 
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = process.env.HOST || '127.0.0.1';
-const root = __dirname;
-const server = spawn(process.execPath, [path.join(root, 'server.js')], {
+const root = import.meta.dirname;
+const server = spawn(process.execPath, ['--import', 'tsx', path.join(root, 'server.ts')], {
   cwd: root,
   env: { ...process.env, HOST, PORT: String(PORT) },
   stdio: 'inherit',
