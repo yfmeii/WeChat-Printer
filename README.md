@@ -2,6 +2,14 @@
 
 管理多台微信支付小票机的打印服务：网页控制台负责添加设备、编辑票面、查看日志；HTTP API 供其他系统调用打印。服务默认只监听 `127.0.0.1`。
 
+![打印页：编辑票面，右侧实时预览](docs/screenshots/print.png)
+
+| 深色外观 | 日志 |
+| --- | --- |
+| ![深色外观的打印页](docs/screenshots/print-dark.png) | ![日志页：按来源、类型和日志编号查询](docs/screenshots/logs.png) |
+
+![API Key 页：管理打印密钥和管理密钥](docs/screenshots/keys.png)
+
 ## 功能
 
 - 多设备：每台小票机有独立的设备 ID，设备凭据保存在服务端。
